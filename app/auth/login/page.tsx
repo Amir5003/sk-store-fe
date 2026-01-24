@@ -10,6 +10,7 @@ export default function LoginPage() {
   const router = useRouter();
   const { login, isLoading } = useAuthStore();
   const [formData, setFormData] = useState({
+    shopSlug: '',
     email: '',
     password: '',
   });
@@ -24,10 +25,15 @@ export default function LoginPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    if (!formData.shopSlug.trim()) {
+      toast.error('Please enter your shop URL');
+      return;
+    }
+
     try {
-      await login(formData.email, formData.password);
+      await login(formData.email, formData.password, formData.shopSlug);
       toast.success('Login successful!');
-      router.push('/');
+      router.push('/dashboard');
     } catch (error: any) {
       toast.error(error.message || 'Login failed');
     }
@@ -38,12 +44,12 @@ export default function LoginPage() {
       <div className="max-w-md w-full space-y-8">
         <div>
           <h2 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
-            Sign in to your account
+            Sign in to your shop
           </h2>
           <p className="mt-2 text-center text-sm text-gray-600">
             Or{' '}
-            <Link href="/auth/register" className="font-medium text-primary-600 hover:text-primary-500">
-              create a new account
+            <Link href="/auth/register-owner" className="font-medium text-primary-600 hover:text-primary-500">
+              create your shop
             </Link>
           </p>
         </div>
@@ -51,8 +57,27 @@ export default function LoginPage() {
         <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
           <div className="rounded-md shadow-sm space-y-4">
             <div>
+              <label htmlFor="shopSlug" className="block text-sm font-medium text-gray-700 mb-1">
+                Shop URL <span className="text-red-500">*</span>
+              </label>
+              <input
+                id="shopSlug"
+                name="shopSlug"
+                type="text"
+                required
+                className="input-field"
+                placeholder="your-shop-url"
+                value={formData.shopSlug}
+                onChange={handleChange}
+              />
+              <p className="mt-1 text-xs text-gray-500">
+                Enter the unique identifier for your shop (e.g., my-shop)
+              </p>
+            </div>
+
+            <div>
               <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-1">
-                Email address
+                Email address <span className="text-red-500">*</span>
               </label>
               <input
                 id="email"
@@ -68,7 +93,7 @@ export default function LoginPage() {
             
             <div>
               <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1">
-                Password
+                Password <span className="text-red-500">*</span>
               </label>
               <input
                 id="password"
@@ -91,6 +116,12 @@ export default function LoginPage() {
             >
               {isLoading ? 'Signing in...' : 'Sign in'}
             </button>
+          </div>
+
+          <div className="text-center">
+            <p className="text-xs text-gray-500">
+              Multi-tenant SaaS platform • Each shop operates independently
+            </p>
           </div>
         </form>
       </div>

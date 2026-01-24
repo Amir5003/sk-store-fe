@@ -133,7 +133,7 @@ export default function OrdersPage() {
                       </div>
                       <div>
                         <p className="font-medium text-gray-900">Items</p>
-                        <p>{order.totalItems} item(s)</p>
+                        <p>{order.totalItems} dozen{order.totalItems !== 1 ? 's' : ''}</p>
                       </div>
                       <div>
                         <p className="font-medium text-gray-900">Payment</p>
@@ -147,7 +147,7 @@ export default function OrdersPage() {
                       <div className="flex flex-wrap gap-2">
                         {order.items.slice(0, 3).map((item: any, idx: number) => (
                           <span key={idx} className="text-sm bg-gray-100 px-2 py-1 rounded">
-                            {item.name} (x{item.quantity})
+                            {item.name} ({item.quantity} dozen{item.quantity !== 1 ? 's' : ''})
                           </span>
                         ))}
                         {order.items.length > 3 && (

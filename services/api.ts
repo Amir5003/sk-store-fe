@@ -137,8 +137,21 @@ api.interceptors.response.use(
           // Show session expired message
           toast.error('Your session has expired. Please login again.');
           
-          // Only redirect to login if we're not already on an auth page
-          if (!window.location.pathname.includes('/auth/')) {
+          // Redirect based on context
+          const currentPath = window.location.pathname;
+          if (!currentPath.includes('/auth/')) {
+            // If in shop context, redirect to shop account page
+            if (currentPath.includes('/shop/')) {
+              const shopSlugMatch = currentPath.match(/\/shop\/([^\/]+)/);
+              if (shopSlugMatch) {
+                const shopSlug = shopSlugMatch[1];
+                setTimeout(() => {
+                  window.location.href = `/shop/${shopSlug}/account`;
+                }, 1000);
+                return;
+              }
+            }
+            // Default: redirect to main login
             setTimeout(() => {
               window.location.href = '/auth/login';
             }, 1000);

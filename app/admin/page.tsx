@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import { adminAPI, orderAPI, productAPI, userAPI } from '@/services/apiService';
+import { useAuthStore } from '@/stores/authStore';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 
 interface Stats {
   totalRevenue: number;
@@ -14,12 +16,28 @@ interface Stats {
 }
 
 export default function AdminDashboard() {
+  const router = useRouter();
+  const { user } = useAuthStore();
   const [stats, setStats] = useState<Stats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
+  // Permission check
+  const isOwner = user?.role === 'OWNER';
+  const canViewReports = isOwner || user?.permissions?.canViewReports;
+  const canManageProducts = isOwner || user?.permissions?.canManageProducts;
+  const canManageOrders = isOwner || user?.permissions?.canManageOrders;
+
   useEffect(() => {
+    // Wait for user to load
+    if (!user) return;
+    
+    if (!isOwner && !canViewReports) {
+      // Staff without view reports permission should not see dashboard
+      router.push('/admin/products'); // Redirect to first available page
+      return;
+    }
     fetchStats();
-  }, []);
+  }, [user, canViewReports, isOwner, router]);
 
   const fetchStats = async () => {
     try {
@@ -145,12 +163,14 @@ export default function AdminDashboard() {
                   </div>
                   <div className="text-right">
                     <p className="font-semibold text-red-600">{product.stock} left</p>
-                    <Link 
-                      href={`/admin/products?edit=${product._id}`}
-                      className="text-xs text-primary-600 hover:text-primary-700"
-                    >
-                      Update Stock
-                    </Link>
+                    {canManageProducts && (
+                      <Link 
+                        href={`/admin/products?edit=${product._id}`}
+                        className="text-xs text-primary-600 hover:text-primary-700"
+                      >
+                        Update Stock
+                      </Link>
+                    )}
                   </div>
                 </div>
               ))}
@@ -165,19 +185,30 @@ export default function AdminDashboard() {
       <div className="card">
         <h2 className="text-xl font-bold text-gray-900 mb-6">Quick Actions</h2>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <Link href="/admin/products?action=add" className="btn-primary text-center">
-            ➕ Add Product
-          </Link>
-          <Link href="/admin/orders?status=pending" className="btn-secondary text-center">
-            📋 Pending Orders
-          </Link>
-          <Link href="/admin/users" className="btn-secondary text-center">
-            👥 Manage Users
-          </Link>
-          <Link href="/admin/products?filter=lowstock" className="btn-secondary text-center">
-            ⚠️ Low Stock
-          </Link>
+          {canManageProducts && (
+            <>
+              <Link href="/admin/products?action=add" className="btn-primary text-center">
+                ➕ Add Product
+              </Link>
+              <Link href="/admin/products?filter=lowstock" className="btn-secondary text-center">
+                ⚠️ Low Stock
+              </Link>
+            </>
+          )}
+          {canManageOrders && (
+            <Link href="/admin/orders?status=pending" className="btn-secondary text-center">
+              📋 Pending Orders
+            </Link>
+          )}
+          {isOwner && (
+            <Link href="/admin/staff" className="btn-secondary text-center">
+              👥 Manage Staff
+            </Link>
+          )}
         </div>
+        {!canManageProducts && !canManageOrders && !isOwner && (
+          <p className="text-gray-500 text-center py-4">No quick actions available</p>
+        )}
       </div>
     </div>
   );

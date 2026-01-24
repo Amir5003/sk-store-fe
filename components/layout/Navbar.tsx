@@ -13,7 +13,11 @@ export default function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
-    loadUser();
+    // Only load user if we have a token (user was previously logged in)
+    const hasToken = typeof window !== 'undefined' && localStorage.getItem('accessToken');
+    if (hasToken) {
+      loadUser();
+    }
     if (isAuthenticated) {
       fetchCart();
     }
@@ -27,12 +31,35 @@ export default function Navbar() {
 
   const cartCount = getItemCount();
 
-  const adminNavItems = [
-    { name: 'Dashboard', href: '/admin', icon: '📊' },
-    { name: 'Products', href: '/admin/products', icon: '📦' },
-    { name: 'Orders', href: '/admin/orders', icon: '📋' },
-    { name: 'Users', href: '/admin/users', icon: '👥' },
-  ];
+  // Multi-tenant: Check permissions
+  const isOwner = user?.role === 'OWNER';
+  const isStaff = user?.role === 'STAFF';
+  const canManageProducts = isOwner || user?.permissions?.canManageProducts;
+  const canManageOrders = isOwner || user?.permissions?.canManageOrders;
+  const canManageCustomers = isOwner || user?.permissions?.canManageCustomers;
+  const canViewReports = isOwner || user?.permissions?.canViewReports;
+  const shopName = user?.shopId?.name || 'Shop';
+  const isShopActive = user?.shopId?.isActive !== false;
+
+  // Build admin nav items based on permissions
+  const adminNavItems = [];
+  if (canViewReports) {
+    adminNavItems.push({ name: 'Dashboard', href: '/admin', icon: '📊', permission: true });
+    adminNavItems.push({ name: 'Reports', href: '/admin/reports', icon: '📈', permission: true });
+  }
+  if (canManageProducts) {
+    adminNavItems.push({ name: 'Products', href: '/admin/products', icon: '📦', permission: true });
+  }
+  if (canManageOrders) {
+    adminNavItems.push({ name: 'Orders', href: '/admin/orders', icon: '📋', permission: true });
+  }
+  if (canManageCustomers) {
+    adminNavItems.push({ name: 'Customers', href: '/admin/customers', icon: '👤', permission: true });
+  }
+  if (isOwner) {
+    adminNavItems.push({ name: 'Staff', href: '/admin/staff', icon: '👥', permission: true });
+    adminNavItems.push({ name: 'Settings', href: '/admin/shop-settings', icon: '⚙️', permission: true });
+  }
 
   const NavLink = ({ href, children, onClick }: { href: string; children: React.ReactNode; onClick?: () => void }) => (
     <Link
@@ -73,14 +100,14 @@ export default function Navbar() {
             {isAuthenticated && (
               <>
                 <NavLink href="/orders">My Orders</NavLink>
-                {user?.role === 'admin' && (
+                {(isOwner || isStaff) && adminNavItems.length > 0 && (
                   <NavLink href="/admin">
                     <span className="flex items-center gap-1">
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                       </svg>
-                      Admin
+                      {isOwner ? 'Admin' : 'Panel'}
                     </span>
                   </NavLink>
                 )}
@@ -90,6 +117,20 @@ export default function Navbar() {
 
           {/* Right Section - Desktop */}
           <div className="hidden lg:flex items-center space-x-3">
+            {/* Shop Suspension Warning */}
+            {isAuthenticated && !isShopActive && (
+              <div className="px-3 py-1.5 bg-red-100 text-red-700 text-xs font-medium rounded-lg border border-red-200">
+                ⚠️ Shop Suspended
+              </div>
+            )}
+
+            {/* Shop Name Badge */}
+            {isAuthenticated && (isOwner || isStaff) && (
+              <div className="px-3 py-1.5 bg-primary-50 text-primary-700 text-xs font-medium rounded-lg border border-primary-200">
+                🏪 {shopName}
+              </div>
+            )}
+
             {isAuthenticated && (
               <Link href="/cart" className="relative p-2 hover:bg-gray-50 rounded-full transition-all duration-300 hover:scale-110">
                 <svg className="w-6 h-6 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -108,6 +149,8 @@ export default function Navbar() {
                 <Link href="/dashboard" className="flex items-center gap-2 px-3 py-2 text-sm text-gray-700 hover:text-primary-600 hover:bg-gray-50 rounded-lg transition-all duration-300">
                   <span className="text-lg">👤</span>
                   <span className="font-medium max-w-[100px] truncate">{user?.name}</span>
+                  {isOwner && <span className="text-xs bg-yellow-100 text-yellow-700 px-2 py-0.5 rounded">Owner</span>}
+                  {isStaff && <span className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded">Staff</span>}
                 </Link>
                 <button onClick={handleLogout} className="px-4 py-2 text-sm font-medium text-white bg-gradient-to-r from-red-500 to-red-600 hover:from-red-600 hover:to-red-700 rounded-lg transition-all duration-300 shadow-md hover:shadow-lg">
                   Logout
@@ -118,8 +161,8 @@ export default function Navbar() {
                 <Link href="/auth/login" className="px-4 py-2 text-sm font-medium text-gray-700 hover:text-primary-600 transition-colors duration-300">
                   Login
                 </Link>
-                <Link href="/auth/register" className="px-5 py-2 text-sm font-medium text-white bg-gradient-to-r from-primary-600 to-primary-700 hover:from-primary-700 hover:to-primary-800 rounded-lg transition-all duration-300 shadow-md hover:shadow-lg">
-                  Register
+                <Link href="/auth/register-owner" className="px-5 py-2 text-sm font-medium text-white bg-gradient-to-r from-primary-600 to-primary-700 hover:from-primary-700 hover:to-primary-800 rounded-lg transition-all duration-300 shadow-md hover:shadow-lg">
+                  Create Shop
                 </Link>
               </>
             )}
@@ -161,6 +204,25 @@ export default function Navbar() {
         {/* Mobile Menu */}
         {mobileMenuOpen && (
           <div className="lg:hidden border-t border-gray-100 py-4 space-y-2 animate-fade-in">
+            {/* Shop Info */}
+            {isAuthenticated && (isOwner || isStaff) && (
+              <div className="px-4 mb-3">
+                <div className="flex items-center justify-between p-3 bg-primary-50 rounded-lg border border-primary-200">
+                  <div className="flex items-center gap-2">
+                    <span className="text-lg">🏪</span>
+                    <span className="text-sm font-semibold text-primary-700">{shopName}</span>
+                  </div>
+                  {isOwner && <span className="text-xs bg-yellow-100 text-yellow-700 px-2 py-1 rounded">Owner</span>}
+                  {isStaff && <span className="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded">Staff</span>}
+                </div>
+                {!isShopActive && (
+                  <div className="mt-2 p-2 bg-red-50 text-red-700 text-xs rounded border border-red-200">
+                    ⚠️ Your shop is currently suspended
+                  </div>
+                )}
+              </div>
+            )}
+
             <Link href="/" onClick={() => setMobileMenuOpen(false)} className={`block px-4 py-2.5 text-sm font-medium rounded-lg transition-colors ${pathname === '/' ? 'bg-primary-50 text-primary-700' : 'text-gray-700 hover:bg-gray-50'}`}>
               Home
             </Link>
@@ -177,14 +239,14 @@ export default function Navbar() {
                   👤 {user?.name}
                 </Link>
                 
-                {user?.role === 'admin' && (
+                {(isOwner || isStaff) && adminNavItems.length > 0 && (
                   <div className="pt-2 border-t border-gray-200 mt-2">
                     <div className="px-4 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wider flex items-center gap-2">
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                       </svg>
-                      Admin Panel
+                      {isOwner ? 'Admin Panel' : 'Management Panel'}
                     </div>
                     <div className="space-y-1 mt-2">
                       {adminNavItems.map((item) => (
@@ -193,7 +255,7 @@ export default function Navbar() {
                           href={item.href}
                           onClick={() => setMobileMenuOpen(false)}
                           className={`flex items-center gap-3 px-4 py-2.5 text-sm font-medium rounded-lg transition-colors ${
-                            pathname === item.href
+                            pathname === item.href || pathname.startsWith(item.href + '/')
                               ? 'bg-primary-50 text-primary-700'
                               : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
                           }`}
@@ -215,8 +277,8 @@ export default function Navbar() {
                 <Link href="/auth/login" onClick={() => setMobileMenuOpen(false)} className="block px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 rounded-lg transition-colors">
                   Login
                 </Link>
-                <Link href="/auth/register" onClick={() => setMobileMenuOpen(false)} className="block px-4 py-2.5 text-sm font-medium text-white bg-gradient-to-r from-primary-600 to-primary-700 rounded-lg transition-all hover:shadow-md text-center">
-                  Register
+                <Link href="/auth/register-owner" onClick={() => setMobileMenuOpen(false)} className="block px-4 py-2.5 text-sm font-medium text-white bg-gradient-to-r from-primary-600 to-primary-700 rounded-lg transition-all hover:shadow-md text-center">
+                  Create Shop
                 </Link>
               </>
             )}

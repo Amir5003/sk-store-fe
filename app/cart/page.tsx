@@ -24,7 +24,7 @@ export default function CartPage() {
   }, [isAuthenticated]);
 
   const handleQuantityChange = async (productId: string, quantity: number) => {
-    if (quantity < 1) return;
+    if (quantity < 1) return; // Minimum 1 dozen
     try {
       await updateQuantity(productId, quantity);
     } catch (error: any) {
@@ -126,37 +126,45 @@ export default function CartPage() {
                       {item.product.name}
                     </Link>
                     
-                    <div className="mt-2 flex items-center gap-2">
-                      <span className="text-xl font-bold text-primary-600">
-                        ₹{item.finalPrice}
-                      </span>
-                      {item.discount > 0 && (
-                        <span className="text-gray-400 line-through text-sm">
-                          ₹{item.price}
+                    <div className="mt-2 flex flex-col gap-1">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xl font-bold text-primary-600">
+                          ₹{item.finalPrice}/dozen
                         </span>
-                      )}
+                        {item.discount > 0 && (
+                          <span className="text-gray-400 line-through text-sm">
+                            ₹{item.price}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-sm text-gray-500">
+                        (₹{(item.finalPrice / 12).toFixed(2)}/piece)
+                      </p>
                     </div>
 
-                    <div className="mt-4 flex items-center gap-4">
+                    <div className="mt-4 flex flex-col sm:flex-row items-start sm:items-center gap-4">
                       {/* Quantity Controls */}
-                      <div className="flex items-center border border-gray-300 rounded-md">
-                        <button
-                          onClick={() => handleQuantityChange(item.product._id, item.quantity - 1)}
-                          className="px-3 py-1 hover:bg-gray-100"
-                          disabled={item.quantity <= 1}
-                        >
-                          -
-                        </button>
-                        <span className="px-4 py-1 border-x border-gray-300">
-                          {item.quantity}
-                        </span>
-                        <button
-                          onClick={() => handleQuantityChange(item.product._id, item.quantity + 1)}
-                          className="px-3 py-1 hover:bg-gray-100"
-                          disabled={item.quantity >= item.product.stock}
-                        >
-                          +
-                        </button>
+                      <div className="flex flex-col gap-1">
+                        <div className="flex items-center border border-gray-300 rounded-md">
+                          <button
+                            onClick={() => handleQuantityChange(item.product._id, item.quantity - 1)}
+                            className="px-3 py-1 hover:bg-gray-100"
+                            disabled={item.quantity <= 1}
+                          >
+                            -
+                          </button>
+                          <span className="px-4 py-1 border-x border-gray-300 min-w-[80px] text-center">
+                            {item.quantity} dozen{item.quantity !== 1 ? 's' : ''}
+                          </span>
+                          <button
+                            onClick={() => handleQuantityChange(item.product._id, item.quantity + 1)}
+                            className="px-3 py-1 hover:bg-gray-100"
+                            disabled={item.quantity >= item.product.stock}
+                          >
+                            +
+                          </button>
+                        </div>
+                        <p className="text-xs text-gray-500 text-center">({item.quantity * 12} pieces)</p>
                       </div>
 
                       {/* Remove Button */}
@@ -171,7 +179,7 @@ export default function CartPage() {
                     {/* Stock Warning */}
                     {item.product.stock < 5 && (
                       <p className="text-orange-600 text-sm mt-2">
-                        Only {item.product.stock} left in stock
+                        Only {item.product.stock} dozens ({item.product.stock * 12} pieces) left in stock
                       </p>
                     )}
                   </div>
@@ -194,7 +202,7 @@ export default function CartPage() {
 
               <div className="space-y-3 mb-6">
                 <div className="flex justify-between text-gray-600">
-                  <span>Subtotal ({cart.totalItems} items)</span>
+                  <span>Subtotal ({cart.totalItems} {cart.totalItems === 1 ? 'dozen' : 'dozens'})</span>
                   <span>₹{cart.totalAmount.toFixed(2)}</span>
                 </div>
 

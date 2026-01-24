@@ -9,9 +9,10 @@ import { useRouter } from 'next/navigation';
 
 interface ProductCardProps {
   product: any;
+  shopSlug?: string;
 }
 
-export default function ProductCard({ product }: ProductCardProps) {
+export default function ProductCard({ product, shopSlug }: ProductCardProps) {
   const router = useRouter();
   const { addToCart } = useCartStore();
   const { isAuthenticated } = useAuthStore();
@@ -22,7 +23,12 @@ export default function ProductCard({ product }: ProductCardProps) {
 
     if (!isAuthenticated) {
       toast.info('Please login to add items to cart');
-      router.push('/auth/login');
+      // If in shop context, redirect to shop account page
+      if (shopSlug) {
+        router.push(`/shop/${shopSlug}/account`);
+      } else {
+        router.push('/auth/login');
+      }
       return;
     }
 
@@ -36,9 +42,16 @@ export default function ProductCard({ product }: ProductCardProps) {
 
   const discountPercentage = product.discount || 0;
   const hasDiscount = discountPercentage > 0;
+  const pricePerDozen = product.finalPrice || product.price;
+  const pricePerPiece = (pricePerDozen / 12).toFixed(2);
+
+  // Use shop-specific product route if in shop context
+  const productUrl = shopSlug 
+    ? `/shop/${shopSlug}/products/${product.slug || product._id}`
+    : `/products/${product.slug || product._id}`;
 
   return (
-    <Link href={`/products/${product.slug || product._id}`}>
+    <Link href={productUrl}>
       <div className="card hover-lift group cursor-pointer h-full flex flex-col overflow-hidden">
         {/* Product Image */}
         <div className="relative h-56 mb-4 bg-gradient-to-br from-gray-50 to-gray-100 rounded-xl overflow-hidden">
@@ -68,6 +81,11 @@ export default function ProductCard({ product }: ProductCardProps) {
               ❌ Out of Stock
             </div>
           )}
+          {product.stock > 0 && product.stock < 5 && (
+            <div className="absolute top-3 left-3 bg-orange-500 text-white px-3 py-1.5 rounded-full text-xs font-bold shadow-lg">
+              🔔 {product.stock} dozens left
+            </div>
+          )}
         </div>
 
         {/* Product Info */}
@@ -77,9 +95,9 @@ export default function ProductCard({ product }: ProductCardProps) {
 
           {/* Price */}
           <div className="mb-4">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <span className="text-2xl font-bold gradient-text">
-                ₹{product.finalPrice || product.price}
+                ₹{pricePerDozen}/dozen
               </span>
               {hasDiscount && (
                 <span className="text-gray-400 line-through text-sm">
@@ -87,6 +105,9 @@ export default function ProductCard({ product }: ProductCardProps) {
                 </span>
               )}
             </div>
+            <p className="text-gray-500 text-xs mt-1">
+              (₹{pricePerPiece}/piece)
+            </p>
           </div>
         </div>
 

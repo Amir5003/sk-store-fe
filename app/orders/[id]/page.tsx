@@ -139,11 +139,14 @@ export default function OrderDetailPage() {
                     </div>
                     <div className="flex-1">
                       <h3 className="font-semibold">{item.name}</h3>
-                      <p className="text-sm text-gray-600 mt-1">Quantity: {item.quantity}</p>
+                      <p className="text-sm text-gray-600 mt-1">
+                        Quantity: {item.quantity} dozen{item.quantity !== 1 ? 's' : ''} ({item.quantity * 12} pieces)
+                      </p>
                       <div className="mt-2 flex items-center gap-2">
-                        <span className="font-bold text-primary-600">₹{item.finalPrice}</span>
+                        <span className="font-bold text-primary-600">₹{item.finalPrice}/dozen</span>
+                        <span className="text-sm text-gray-500">(₹{(item.finalPrice / 12).toFixed(2)}/piece)</span>
                         {item.discount > 0 && (
-                          <span className="text-gray-400 line-through text-sm">₹{item.price}</span>
+                          <span className="text-gray-400 line-through text-sm">₹{item.price}/dozen</span>
                         )}
                       </div>
                     </div>

@@ -294,7 +294,7 @@ export default function CheckoutPage() {
 
               <div className="space-y-3 mb-6">
                 <div className="flex justify-between text-gray-600">
-                  <span>Items ({cart.totalItems})</span>
+                  <span>Items ({cart.totalItems} dozen{cart.totalItems !== 1 ? 's' : ''})</span>
                   <span>₹{cart.totalAmount.toFixed(2)}</span>
                 </div>
                 {cart.discount > 0 && (

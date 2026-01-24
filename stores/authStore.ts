@@ -2,23 +2,46 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { authAPI } from '@/services/apiService';
 
+// Shop interface for multi-tenant context
+interface Shop {
+  _id: string;
+  name: string;
+  slug: string;
+  plan: 'FREE' | 'BASIC' | 'PREMIUM';
+  enabledModules: string[];
+  isActive: boolean;
+}
+
+// Permission interface for STAFF users
+interface Permissions {
+  canManageProducts?: boolean;
+  canManageOrders?: boolean;
+  canManageCustomers?: boolean;
+  canViewReports?: boolean;
+}
+
+// Updated User interface with multi-tenant fields
 interface User {
+  _id: string;
   id: string;
   name: string;
   email: string;
   phone: string;
-  role: 'user' | 'admin';
+  role: 'OWNER' | 'STAFF' | 'CUSTOMER';
+  shopId: Shop;
+  permissions?: Permissions;
 }
 
 interface AuthState {
   user: User | null;
   isAuthenticated: boolean;
   isLoading: boolean;
+  authLoading: boolean; // Add separate loading state for auth checks
   error: string | null;
   
   // Actions
-  login: (email: string, password: string) => Promise<void>;
-  register: (data: any) => Promise<void>;
+  login: (email: string, password: string, shopSlug: string) => Promise<void>;
+  registerOwner: (data: any) => Promise<void>;
   logout: () => Promise<void>;
   loadUser: () => Promise<void>;
   clearAuth: () => void;
@@ -31,12 +54,13 @@ export const useAuthStore = create<AuthState>()(
       user: null,
       isAuthenticated: false,
       isLoading: false,
+      authLoading: false,
       error: null,
 
-      login: async (email, password) => {
+      login: async (email, password, shopSlug) => {
         try {
           set({ isLoading: true, error: null });
-          const response = await authAPI.login({ email, password });
+          const response = await authAPI.login({ email, password, shopSlug });
           
           // Store tokens in localStorage
           if (response.data.accessToken) {
@@ -58,10 +82,10 @@ export const useAuthStore = create<AuthState>()(
         }
       },
 
-      register: async (data) => {
+      registerOwner: async (data) => {
         try {
           set({ isLoading: true, error: null });
-          const response = await authAPI.register(data);
+          const response = await authAPI.registerOwner(data);
           
           // Store tokens in localStorage
           if (response.data.accessToken) {
@@ -76,7 +100,7 @@ export const useAuthStore = create<AuthState>()(
           });
         } catch (error: any) {
           set({
-            error: error.message || 'Registration failed',
+            error: error.message || 'Shop registration failed',
             isLoading: false,
           });
           throw error;
@@ -103,20 +127,20 @@ export const useAuthStore = create<AuthState>()(
 
       loadUser: async () => {
         try {
-          set({ isLoading: true });
+          set({ authLoading: true });
           const response = await authAPI.getMe();
           
           set({
             user: response.data.user,
             isAuthenticated: true,
-            isLoading: false,
+            authLoading: false,
           });
         } catch (error: any) {
           // Clear auth state if user fetch fails (session expired)
           set({
             user: null,
             isAuthenticated: false,
-            isLoading: false,
+            authLoading: false,
           });
         }
       },

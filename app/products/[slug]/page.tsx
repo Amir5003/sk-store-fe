@@ -16,7 +16,12 @@ export default function ProductDetailPage() {
   const [product, setProduct] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [selectedImage, setSelectedImage] = useState(0);
-  const [quantity, setQuantity] = useState(1);
+  const [quantity, setQuantity] = useState(1); // Start with minimum 1 dozen
+  
+  // Get shop slug from URL query params if present
+  const shopSlug = typeof window !== 'undefined' 
+    ? new URLSearchParams(window.location.search).get('shop')
+    : null;
 
   useEffect(() => {
     fetchProduct();
@@ -38,7 +43,12 @@ export default function ProductDetailPage() {
   const handleAddToCart = async () => {
     if (!isAuthenticated) {
       toast.error('Please login to add items to cart');
-      router.push('/auth/login');
+      // Redirect to shop-specific account page if in shop context
+      if (shopSlug) {
+        router.push(`/shop/${shopSlug}/account`);
+      } else {
+        router.push('/auth/login');
+      }
       return;
     }
 
@@ -48,7 +58,7 @@ export default function ProductDetailPage() {
     }
 
     if (quantity > product.stock) {
-      toast.error(`Only ${product.stock} items available`);
+      toast.error(`Only ${product.stock} dozens available`);
       return;
     }
 
@@ -58,7 +68,12 @@ export default function ProductDetailPage() {
   const handleBuyNow = async () => {
     if (!isAuthenticated) {
       toast.error('Please login to continue');
-      router.push('/auth/login');
+      // Redirect to shop-specific account page if in shop context
+      if (shopSlug) {
+        router.push(`/shop/${shopSlug}/account`);
+      } else {
+        router.push('/auth/login');
+      }
       return;
     }
 
@@ -93,6 +108,8 @@ export default function ProductDetailPage() {
   if (!product) return null;
 
   const finalPrice = product.price - (product.price * product.discount / 100);
+  const pricePerPiece = (finalPrice / 12).toFixed(2);
+  const totalPieces = quantity * 12;
   const inStock = product.stock > 0;
 
   return (
@@ -174,8 +191,8 @@ export default function ProductDetailPage() {
 
               {/* Price */}
               <div className="mb-6">
-                <div className="flex items-center gap-4">
-                  <span className="text-4xl font-bold text-primary-600">₹{finalPrice.toFixed(2)}</span>
+                <div className="flex items-center gap-4 flex-wrap">
+                  <span className="text-4xl font-bold text-primary-600">₹{finalPrice.toFixed(2)}/dozen</span>
                   {product.discount > 0 && (
                     <>
                       <span className="text-xl text-gray-400 line-through">₹{product.price}</span>
@@ -185,7 +202,8 @@ export default function ProductDetailPage() {
                     </>
                   )}
                 </div>
-                <p className="text-sm text-gray-600 mt-2">Inclusive of all taxes</p>
+                <p className="text-lg text-gray-600 mt-2">(₹{pricePerPiece}/piece)</p>
+                <p className="text-sm text-gray-500 mt-1">Inclusive of all taxes • Wholesale pricing</p>
               </div>
 
               {/* Stock Status */}
@@ -194,7 +212,7 @@ export default function ProductDetailPage() {
                   <div className="flex items-center gap-2">
                     <span className="w-3 h-3 bg-green-500 rounded-full"></span>
                     <span className="text-green-700 font-medium">
-                      In Stock ({product.stock} available)
+                      In Stock ({product.stock} dozens = {product.stock * 12} pieces available)
                     </span>
                   </div>
                 ) : (
@@ -215,7 +233,7 @@ export default function ProductDetailPage() {
               {inStock && (
                 <div className="mb-6">
                   <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Quantity
+                    Quantity (Dozens)
                   </label>
                   <div className="flex items-center gap-4">
                     <button
@@ -225,7 +243,10 @@ export default function ProductDetailPage() {
                     >
                       -
                     </button>
-                    <span className="text-xl font-semibold w-12 text-center">{quantity}</span>
+                    <div className="text-center">
+                      <span className="text-xl font-semibold">{quantity} dozen{quantity !== 1 ? 's' : ''}</span>
+                      <p className="text-sm text-gray-500">({totalPieces} pieces)</p>
+                    </div>
                     <button
                       onClick={() => setQuantity(Math.min(product.stock, quantity + 1))}
                       className="w-10 h-10 rounded-lg border border-gray-300 hover:bg-gray-100 flex items-center justify-center font-semibold"
@@ -234,6 +255,7 @@ export default function ProductDetailPage() {
                       +
                     </button>
                   </div>
+                  <p className="text-xs text-gray-500 mt-2">Minimum order: 1 dozen (12 pieces)</p>
                 </div>
               )}
 

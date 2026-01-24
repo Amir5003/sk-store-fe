@@ -142,9 +142,11 @@ export default function AdminOrderDetail() {
                   </div>
                   <div className="flex-1">
                     <h3 className="font-medium text-gray-900">{item.product?.name}</h3>
-                    <p className="text-sm text-gray-600">Quantity: {item.quantity}</p>
                     <p className="text-sm text-gray-600">
-                      Price: ₹{item.price?.toLocaleString()} × {item.quantity}
+                      Quantity: {item.quantity} dozen{item.quantity !== 1 ? 's' : ''} ({item.quantity * 12} pieces)
+                    </p>
+                    <p className="text-sm text-gray-600">
+                      Price: ₹{item.price?.toLocaleString()}/dozen (₹{(item.price / 12).toFixed(2)}/piece)
                     </p>
                   </div>
                   <div className="text-right">

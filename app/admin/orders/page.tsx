@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from 'react';
 import { orderAPI } from '@/services/apiService';
+import { useAuthStore } from '@/stores/authStore';
 import { format } from 'date-fns';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { toast } from 'react-toastify';
 
 interface Order {
@@ -25,12 +27,24 @@ interface Order {
 }
 
 export default function AdminOrders() {
+  const router = useRouter();
+  const { user } = useAuthStore();
   const [orders, setOrders] = useState<Order[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [filterStatus, setFilterStatus] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
 
   const statuses = ['PLACED', 'CONFIRMED', 'PACKED', 'SHIPPED', 'DELIVERED', 'CANCELLED'];
+
+  // Permission check
+  const canManageOrders = user?.role === 'OWNER' || user?.permissions?.canManageOrders;
+
+  useEffect(() => {
+    if (!canManageOrders) {
+      toast.error('You do not have permission to manage orders');
+      router.push('/admin');
+    }
+  }, [canManageOrders, router]);
 
   useEffect(() => {
     fetchOrders();
@@ -194,7 +208,7 @@ export default function AdminOrders() {
                             {format(new Date(order.createdAt), 'MMM dd, yyyy HH:mm')}
                           </div>
                           <div className="text-xs text-gray-500 mt-1">
-                            {order.items.length} item(s)
+                            {order.items.length} item(s), {order.items.reduce((sum: number, item: any) => sum + item.quantity, 0)} dozen(s)
                           </div>
                         </div>
                       </td>
@@ -219,17 +233,23 @@ export default function AdminOrders() {
                         </span>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <select
-                          value={order.orderStatus}
-                          onChange={(e) => handleStatusUpdate(order._id, e.target.value)}
-                          className={`px-3 py-1 rounded-full text-xs font-medium border-0 cursor-pointer ${getStatusColor(order.orderStatus)}`}
-                        >
-                          {statuses.map(status => (
-                            <option key={status} value={status}>
-                              {status}
-                            </option>
-                          ))}
-                        </select>
+                        {canManageOrders ? (
+                          <select
+                            value={order.orderStatus}
+                            onChange={(e) => handleStatusUpdate(order._id, e.target.value)}
+                            className={`px-3 py-1 rounded-full text-xs font-medium border-0 cursor-pointer ${getStatusColor(order.orderStatus)}`}
+                          >
+                            {statuses.map(status => (
+                              <option key={status} value={status}>
+                                {status}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <span className={`px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(order.orderStatus)}`}>
+                            {order.orderStatus}
+                          </span>
+                        )}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm">
                         <Link
@@ -285,7 +305,9 @@ export default function AdminOrders() {
                     <div className="grid grid-cols-2 gap-3 border-t pt-3">
                       <div>
                         <p className="text-xs text-gray-500 uppercase tracking-wide mb-1">Items</p>
-                        <p className="text-sm font-medium text-gray-900">{order.items.length} item(s)</p>
+                        <p className="text-sm font-medium text-gray-900">
+                          {order.items.length} item(s), {order.items.reduce((sum: number, item: any) => sum + item.quantity, 0)} dozen(s)
+                        </p>
                       </div>
                       <div>
                         <p className="text-xs text-gray-500 uppercase tracking-wide mb-1">Amount</p>
@@ -300,17 +322,23 @@ export default function AdminOrders() {
                       </div>
                       <div>
                         <p className="text-xs text-gray-500 uppercase tracking-wide mb-1">Status</p>
-                        <select
-                          value={order.orderStatus}
-                          onChange={(e) => handleStatusUpdate(order._id, e.target.value)}
-                          className={`w-full px-2 py-1 rounded-full text-xs font-medium border-0 cursor-pointer ${getStatusColor(order.orderStatus)}`}
-                        >
-                          {statuses.map(status => (
-                            <option key={status} value={status}>
-                              {status}
-                            </option>
-                          ))}
-                        </select>
+                        {canManageOrders ? (
+                          <select
+                            value={order.orderStatus}
+                            onChange={(e) => handleStatusUpdate(order._id, e.target.value)}
+                            className={`w-full px-2 py-1 rounded-full text-xs font-medium border-0 cursor-pointer ${getStatusColor(order.orderStatus)}`}
+                          >
+                            {statuses.map(status => (
+                              <option key={status} value={status}>
+                                {status}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(order.orderStatus)}`}>
+                            {order.orderStatus}
+                          </span>
+                        )}
                       </div>
                     </div>
 

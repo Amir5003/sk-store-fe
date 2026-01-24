@@ -19,13 +19,13 @@ export default function AdminLayout({
     if (!isLoading) {
       if (!isAuthenticated) {
         router.push('/auth/login');
-      } else if (user?.role !== 'admin') {
+      } else if (user && user.role !== 'OWNER' && user.role !== 'STAFF') {
         router.push('/');
       }
     }
   }, [isAuthenticated, isLoading, user, router]);
 
-  if (isLoading || !isAuthenticated || user?.role !== 'admin') {
+  if (isLoading || !isAuthenticated || (user && user.role !== 'OWNER' && user.role !== 'STAFF')) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
@@ -33,12 +33,30 @@ export default function AdminLayout({
     );
   }
 
-  const navItems = [
-    { name: 'Dashboard', href: '/admin', icon: '📊' },
-    { name: 'Products', href: '/admin/products', icon: '📦' },
-    { name: 'Orders', href: '/admin/orders', icon: '📋' },
-    { name: 'Users', href: '/admin/users', icon: '👥' },
-  ];
+  // Permission-based navigation
+  const isOwner = user?.role === 'OWNER';
+  const canManageProducts = isOwner || user?.permissions?.canManageProducts;
+  const canManageOrders = isOwner || user?.permissions?.canManageOrders;
+  const canManageCustomers = isOwner || user?.permissions?.canManageCustomers;
+  const canViewReports = isOwner || user?.permissions?.canViewReports;
+
+  const navItems = [];
+  if (canViewReports) {
+    navItems.push({ name: 'Dashboard', href: '/admin', icon: '📊' });
+  }
+  if (canManageProducts) {
+    navItems.push({ name: 'Products', href: '/admin/products', icon: '📦' });
+  }
+  if (canManageOrders) {
+    navItems.push({ name: 'Orders', href: '/admin/orders', icon: '📋' });
+  }
+  if (canManageCustomers) {
+    navItems.push({ name: 'Customers', href: '/admin/customers', icon: '👤' });
+  }
+  if (isOwner) {
+    navItems.push({ name: 'Staff', href: '/admin/staff', icon: '👥' });
+    navItems.push({ name: 'Settings', href: '/admin/shop-settings', icon: '⚙️' });
+  }
 
   return (
     <div className="min-h-screen bg-gray-50">

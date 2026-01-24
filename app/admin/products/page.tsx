@@ -3,8 +3,10 @@
 import { useEffect, useState } from 'react';
 import { productAPI } from '@/services/apiService';
 import { uploadMultipleToCloudinary } from '@/lib/cloudinary';
+import { useAuthStore } from '@/stores/authStore';
 import Image from 'next/image';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { toast } from 'react-toastify';
 
 interface Product {
@@ -23,6 +25,8 @@ interface Product {
 }
 
 export default function AdminProducts() {
+  const router = useRouter();
+  const { user } = useAuthStore();
   const [products, setProducts] = useState<Product[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
@@ -42,6 +46,16 @@ export default function AdminProducts() {
   });
 
   const categories = ['Belts', 'Wallets', 'Bags', 'Glasses', 'Accessories'];
+
+  // Permission check
+  const canManageProducts = user?.role === 'OWNER' || user?.permissions?.canManageProducts;
+
+  useEffect(() => {
+    if (!canManageProducts) {
+      toast.error('You do not have permission to manage products');
+      router.push('/admin');
+    }
+  }, [canManageProducts, router]);
 
   useEffect(() => {
     fetchProducts();
@@ -190,15 +204,17 @@ export default function AdminProducts() {
           <h1 className="text-3xl font-bold text-gray-900">Products Management</h1>
           <p className="mt-2 text-gray-600">Manage your product inventory</p>
         </div>
-        <button
-          onClick={() => {
-            resetForm();
-            setShowModal(true);
-          }}
-          className="btn-primary"
-        >
-          ➕ Add New Product
-        </button>
+        {canManageProducts && (
+          <button
+            onClick={() => {
+              resetForm();
+              setShowModal(true);
+            }}
+            className="btn-primary"
+          >
+            ➕ Add New Product
+          </button>
+        )}
       </div>
 
       {/* Filters */}
@@ -291,10 +307,11 @@ export default function AdminProducts() {
                         <span className="text-sm text-gray-900">{product.category}</span>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <div className="text-sm text-gray-900">₹{product.finalPrice?.toLocaleString()}</div>
+                        <div className="text-sm text-gray-900">₹{product.finalPrice?.toLocaleString()}/dozen</div>
                         {product.discount > 0 && (
                           <div className="text-xs text-gray-500 line-through">₹{product.price?.toLocaleString()}</div>
                         )}
+                        <div className="text-xs text-gray-500">(₹{(product.finalPrice / 12).toFixed(2)}/piece)</div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <span className={`text-sm font-medium ${
@@ -311,23 +328,31 @@ export default function AdminProducts() {
                               ? 'bg-green-100 text-green-800'
                               : 'bg-gray-100 text-gray-800'
                           }`}
+                          disabled={!canManageProducts}
                         >
                           {product.isActive ? 'Active' : 'Inactive'}
                         </button>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
-                        <button
-                          onClick={() => openEditModal(product)}
-                          className="text-primary-600 hover:text-primary-900"
-                        >
-                          ✏️ Edit
-                        </button>
-                        <button
-                          onClick={() => handleDelete(product._id)}
-                          className="text-red-600 hover:text-red-900"
-                        >
-                          🗑️ Delete
-                        </button>
+                        {canManageProducts && (
+                          <>
+                            <button
+                              onClick={() => openEditModal(product)}
+                              className="text-primary-600 hover:text-primary-900"
+                            >
+                              ✏️ Edit
+                            </button>
+                            <button
+                              onClick={() => handleDelete(product._id)}
+                              className="text-red-600 hover:text-red-900"
+                            >
+                              🗑️ Delete
+                            </button>
+                          </>
+                        )}
+                        {!canManageProducts && (
+                          <span className="text-gray-400 text-xs">View Only</span>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -369,23 +394,25 @@ export default function AdminProducts() {
                       <div>
                         <span className="text-gray-600">Stock:</span>
                         <p className={`font-medium ${product.stock < 10 ? 'text-red-600' : 'text-gray-900'}`}>
-                          {product.stock} units
+                          {product.stock} dozens ({product.stock * 12} pieces)
                         </p>
                       </div>
                     </div>
 
                     <div className="mt-2 flex items-center justify-between">
                       <div>
-                        <span className="text-lg font-bold text-gray-900">₹{product.finalPrice?.toLocaleString()}</span>
+                        <span className="text-lg font-bold text-gray-900">₹{product.finalPrice?.toLocaleString()}/dozen</span>
                         {product.discount > 0 && (
                           <span className="ml-2 text-sm text-gray-500 line-through">₹{product.price?.toLocaleString()}</span>
                         )}
+                        <p className="text-xs text-gray-500">(₹{(product.finalPrice / 12).toFixed(2)}/piece)</p>
                       </div>
                       <button
                         onClick={() => handleToggleActive(product)}
                         className={`px-3 py-1 rounded-full text-xs font-medium ${
                           product.isActive ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'
                         }`}
+                        disabled={!canManageProducts}
                       >
                         {product.isActive ? 'Active' : 'Inactive'}
                       </button>
@@ -394,20 +421,27 @@ export default function AdminProducts() {
                 </div>
 
                 {/* Actions */}
-                <div className="mt-4 pt-4 border-t border-gray-100 flex gap-2">
-                  <button
-                    onClick={() => openEditModal(product)}
-                    className="flex-1 bg-primary-50 text-primary-700 hover:bg-primary-100 px-4 py-2 rounded-lg text-sm font-medium transition-colors"
-                  >
-                    ✏️ Edit
-                  </button>
-                  <button
-                    onClick={() => handleDelete(product._id)}
-                    className="flex-1 bg-red-50 text-red-700 hover:bg-red-100 px-4 py-2 rounded-lg text-sm font-medium transition-colors"
-                  >
-                    🗑️ Delete
-                  </button>
-                </div>
+                {canManageProducts && (
+                  <div className="mt-4 pt-4 border-t border-gray-100 flex gap-2">
+                    <button
+                      onClick={() => openEditModal(product)}
+                      className="flex-1 bg-primary-50 text-primary-700 hover:bg-primary-100 px-4 py-2 rounded-lg text-sm font-medium transition-colors"
+                    >
+                      ✏️ Edit
+                    </button>
+                    <button
+                      onClick={() => handleDelete(product._id)}
+                      className="flex-1 bg-red-50 text-red-700 hover:bg-red-100 px-4 py-2 rounded-lg text-sm font-medium transition-colors"
+                    >
+                      🗑️ Delete
+                    </button>
+                  </div>
+                )}
+                {!canManageProducts && (
+                  <div className="mt-4 pt-4 border-t border-gray-100 text-center">
+                    <span className="text-gray-400 text-sm">View Only</span>
+                  </div>
+                )}
               </div>
             ))}
             {filteredProducts.length === 0 && (
@@ -469,7 +503,7 @@ export default function AdminProducts() {
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Price (₹) *
+                      Price per Dozen (₹) *
                     </label>
                     <input
                       type="number"
@@ -478,7 +512,9 @@ export default function AdminProducts() {
                       className="input-field"
                       required
                       min="0"
+                      step="0.01"
                     />
+                    <p className="text-xs text-gray-500 mt-1">Price for 12 pieces</p>
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -498,7 +534,7 @@ export default function AdminProducts() {
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">
-                      Stock *
+                      Stock (Dozens) *
                     </label>
                     <input
                       type="number"
@@ -507,7 +543,9 @@ export default function AdminProducts() {
                       className="input-field"
                       required
                       min="0"
+                      step="1"
                     />
+                    <p className="text-xs text-gray-500 mt-1">Minimum 1 dozen required</p>
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">
