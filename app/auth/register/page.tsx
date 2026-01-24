@@ -8,7 +8,7 @@ import { toast } from 'react-toastify';
 
 export default function RegisterPage() {
   const router = useRouter();
-  const { register, isLoading } = useAuthStore();
+  const { registerOwner, isLoading } = useAuthStore();
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -39,7 +39,7 @@ export default function RegisterPage() {
 
     try {
       const { confirmPassword, ...registerData } = formData;
-      await register(registerData);
+      await registerOwner(registerData);
       toast.success('Registration successful!');
       router.push('/');
     } catch (error: any) {
