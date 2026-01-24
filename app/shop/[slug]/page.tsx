@@ -2,10 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import ProductCard from '@/components/products/ProductCard';
-import axios from 'axios';
+import api from '@/services/api';
 import { useShop } from './layout';
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL_LOCAL || 'http://localhost:5001/api';
 
 export default function ShopStorefront() {
   const { shop } = useShop();
@@ -40,13 +38,19 @@ export default function ShopStorefront() {
         productParams.append('search', searchQuery);
       }
 
-      const productsResponse = await axios.get(`${API_URL}/products?${productParams.toString()}`);
-      setProducts(productsResponse.data.data.products || []);
+      const productsResponse = await api.get(`/products?${productParams.toString()}`);
+      console.log('Products API response:', productsResponse.data);
+      const productsData = productsResponse.data.data?.products || productsResponse.data.products || [];
+      console.log('Setting products:', productsData);
+      setProducts(productsData);
 
       // Fetch categories
       if (categories.length === 0) {
-        const categoriesResponse = await axios.get(`${API_URL}/products/categories/list?shopSlug=${shop!.slug}`);
-        setCategories(categoriesResponse.data.data.categories || []);
+        const categoriesResponse = await api.get(`/products/categories/list?shopSlug=${shop!.slug}`);
+        console.log('Categories API response:', categoriesResponse.data);
+        const categoriesData = categoriesResponse.data.data?.categories || categoriesResponse.data.categories || [];
+        console.log('Setting categories:', categoriesData);
+        setCategories(categoriesData);
       }
 
     } catch (error: any) {

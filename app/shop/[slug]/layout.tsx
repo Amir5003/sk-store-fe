@@ -3,11 +3,9 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { useParams, usePathname } from 'next/navigation';
 import Link from 'next/link';
-import axios from 'axios';
+import api from '@/services/api';
 import { useCartStore } from '@/stores/cartStore';
 import { useAuthStore } from '@/stores/authStore';
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL_LOCAL || 'http://localhost:5001/api';
 
 interface Shop {
   _id: string;
@@ -73,11 +71,16 @@ export default function ShopLayout({ children }: { children: React.ReactNode }) 
     const fetchShop = async () => {
       try {
         setIsLoading(true);
-        const response = await axios.get(`${API_URL}/shops/slug/${shopSlug}`);
-        setShop(response.data.data.shop);
+        console.log('Fetching shop with slug:', shopSlug);
+        const response = await api.get(`/shops/slug/${shopSlug}`);
+        console.log('Shop API response:', response.data);
+        const shopData = response.data.shop || response.data.data?.shop;
+        console.log('Setting shop data:', shopData);
+        setShop(shopData);
         setError(null);
       } catch (err: any) {
         console.error('Error fetching shop:', err);
+        console.error('Error response:', err.response?.data);
         setError(err.response?.data?.message || 'Shop not found');
       } finally {
         setIsLoading(false);
@@ -105,7 +108,8 @@ export default function ShopLayout({ children }: { children: React.ReactNode }) 
     );
   }
 
-  if (error || !shop) {
+  if (!isLoading && (error || !shop)) {
+    console.log('Showing error page. Error:', error, 'Shop:', shop);
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-50 to-white p-4">
         <div className="text-center max-w-md">
@@ -127,11 +131,14 @@ export default function ShopLayout({ children }: { children: React.ReactNode }) 
     return pathname?.startsWith(path);
   };
 
+  // TypeScript guard: shop is guaranteed non-null after the error checks above
+  if (!shop) return null;
+
   return (
     <ShopContext.Provider value={{ shop, isLoading, error }}>
       <div className="min-h-screen bg-gray-50">
-        {/* Top Bar */}
-        <div className="bg-gradient-to-r from-primary-600 to-primary-700 text-white">
+        {/* Top Bar - Hidden for customers */}
+        {/* <div className="bg-gradient-to-r from-primary-600 to-primary-700 text-white">
           <div className="container mx-auto px-4">
             <div className="flex items-center justify-between h-10 text-sm">
               <div className="flex items-center gap-4">
@@ -176,7 +183,7 @@ export default function ShopLayout({ children }: { children: React.ReactNode }) 
               </div>
             </div>
           </div>
-        </div>
+        </div> */}
 
         {/* Main Header */}
         <header className="bg-white shadow-lg sticky top-0 z-40 border-b-4 border-primary-500">
@@ -191,7 +198,7 @@ export default function ShopLayout({ children }: { children: React.ReactNode }) 
                   <h1 className="text-xl sm:text-2xl md:text-3xl font-bold bg-gradient-to-r from-primary-600 to-primary-800 bg-clip-text text-transparent group-hover:from-primary-700 group-hover:to-primary-900 transition-all">
                     {shop.name}
                   </h1>
-                  {shop.description && (
+                  {shop?.description && (
                     <p className="text-xs sm:text-sm text-gray-600 hidden md:block truncate">{shop.description}</p>
                   )}
                 </div>
@@ -586,7 +593,7 @@ export default function ShopLayout({ children }: { children: React.ReactNode }) 
             <div className="pt-8 mt-8 border-t border-gray-700">
               <div className="flex flex-col md:flex-row items-center justify-between gap-4">
                 <p className="text-gray-400 text-sm">
-                  © {new Date().getFullYear()} {shop.name}. All rights reserved.
+                  © {new Date().getFullYear()} {shop?.name}. All rights reserved.
                 </p>
                 <div className="flex items-center gap-2 text-sm">
                   <span className="text-gray-400">Powered by</span>

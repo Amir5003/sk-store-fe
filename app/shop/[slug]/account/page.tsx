@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { toast } from 'react-toastify';
 import { useAuthStore } from '@/stores/authStore';
 import { userAPI } from '@/services/apiService';
+import api from '@/services/api';
 
 export default function ShopAccount() {
   const { shop } = useShop();
@@ -46,25 +47,18 @@ export default function ShopAccount() {
     try {
       if (isLogin) {
         // Customer login using standard login
-        const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL_LOCAL || 'http://localhost:5001/api'}/auth/login`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            email: formData.email,
-            password: formData.password,
-            shopSlug: shop.slug
-          })
+        const response = await api.post('/auth/login', {
+          email: formData.email,
+          password: formData.password,
+          shopSlug: shop.slug
         });
 
-        const data = await response.json();
+        console.log('Login response:', response.data);
+        const tokenData = response.data.data || response.data;
         
-        if (!response.ok) {
-          throw new Error(data.message || 'Login failed');
-        }
-
         // Store tokens
-        localStorage.setItem('accessToken', data.data.accessToken);
-        localStorage.setItem('refreshToken', data.data.refreshToken);
+        localStorage.setItem('accessToken', tokenData.accessToken);
+        localStorage.setItem('refreshToken', tokenData.refreshToken);
         
         // Load user into authStore immediately
         await loadUser();
@@ -73,27 +67,20 @@ export default function ShopAccount() {
         router.push(`/shop/${shop.slug}`);
       } else {
         // Customer registration
-        const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL_LOCAL || 'http://localhost:5001/api'}/auth/register-customer`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            name: formData.name,
-            email: formData.email,
-            phone: formData.phone,
-            password: formData.password,
-            shopSlug: shop.slug
-          })
+        const response = await api.post('/auth/register-customer', {
+          name: formData.name,
+          email: formData.email,
+          phone: formData.phone,
+          password: formData.password,
+          shopSlug: shop.slug
         });
 
-        const data = await response.json();
+        console.log('Register response:', response.data);
+        const tokenData = response.data.data || response.data;
         
-        if (!response.ok) {
-          throw new Error(data.message || 'Registration failed');
-        }
-
         // Store tokens
-        localStorage.setItem('accessToken', data.data.accessToken);
-        localStorage.setItem('refreshToken', data.data.refreshToken);
+        localStorage.setItem('accessToken', tokenData.accessToken);
+        localStorage.setItem('refreshToken', tokenData.refreshToken);
         
         // Load user into authStore immediately
         await loadUser();
